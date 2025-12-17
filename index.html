@@ -1,107 +1,146 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Solar Cost Calculator</title>
-    <style>
-        body { font-family: Arial, sans-serif; padding: 20px; background-color: #f2f4f8; }
-        .container { max-width: 650px; margin: auto; background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
-        h2 { text-align: center; margin-bottom: 20px; }
-        .input-group { margin-bottom: 20px; }
-        .input-group label { font-weight: bold; margin-bottom: 8px; display: block; }
-        .input-group input { width: 100%; padding: 10px; font-size: 16px; border: 1px solid #ccc; border-radius: 4px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        th, td { padding: 12px; border: 1px solid #ddd; }
-        th { background-color: #007bff; color: white; }
-        .total-row { font-weight: bold; background-color: #e9ecef; }
-        .right { text-align: right; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solar GST Bill</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f2f4f8;
+    padding: 20px;
+}
+.container {
+    max-width: 900px;
+    margin: auto;
+    background: #fff;
+    padding: 25px;
+    border-radius: 6px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+h2 {
+    text-align: center;
+    margin-bottom: 20px;
+}
+input {
+    width: 100%;
+    padding: 10px;
+    font-size: 16px;
+    margin-bottom: 20px;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+th, td {
+    border: 1px solid #ccc;
+    padding: 10px;
+    font-size: 15px;
+}
+th {
+    background: #007bff;
+    color: white;
+}
+.right {
+    text-align: right;
+}
+.total {
+    font-weight: bold;
+    background: #e9ecef;
+}
+</style>
 </head>
+
 <body>
 
 <div class="container">
-    <h2>Solar Project Cost Calculator</h2>
+    <h2>Solar Project Tax Invoice</h2>
 
-    <div class="input-group">
-        <label for="finalAmount">Enter Final Amount (₹):</label>
-        <input type="number" id="finalAmount" placeholder="e.g., 300000" oninput="calculateCosts()">
-    </div>
+    <label><strong>Enter Total Project Amount (₹):</strong></label>
+    <input type="number" id="totalAmount" placeholder="e.g. 216666.90" oninput="calculateBill()">
 
     <table>
         <thead>
             <tr>
-                <th>Item Name</th>
-                <th class="right">Percentage (%)</th>
-                <th class="right">Calculated Amount (₹)</th>
+                <th>Sr</th>
+                <th>Description</th>
+                <th>HSN/SAC</th>
+                <th>Qty</th>
+                <th class="right">Taxable Value (₹)</th>
+                <th class="right">GST (₹)</th>
+                <th class="right">Total (₹)</th>
             </tr>
         </thead>
-        <tbody id="tableBody"></tbody>
+        <tbody>
+            <tr>
+                <td>1</td>
+                <td>
+                    Solar Power Generating System<br>
+                    (Panels, On-Grid Inverter, GI Structure,<br>
+                    AC/DC Cables, ACDB/DCDB, Net Meter – MNRE Norms)
+                </td>
+                <td>8541</td>
+                <td>1</td>
+                <td class="right" id="goodsTaxable">₹0.00</td>
+                <td class="right" id="goodsGST">₹0.00 (5%)</td>
+                <td class="right" id="goodsTotal">₹0.00</td>
+            </tr>
+
+            <tr>
+                <td>2</td>
+                <td>
+                    Installation, Commissioning & Labour Charges
+                </td>
+                <td>9954</td>
+                <td>1</td>
+                <td class="right" id="serviceTaxable">₹0.00</td>
+                <td class="right" id="serviceGST">₹0.00 (18%)</td>
+                <td class="right" id="serviceTotal">₹0.00</td>
+            </tr>
+        </tbody>
 
         <tfoot>
-            <tr class="total-row">
-                <td>Total</td>
-                <td class="right">100%</td>
-                <td class="right" id="totalCost">₹0.00</td>
+            <tr class="total">
+                <td colspan="6" class="right">Grand Total</td>
+                <td class="right" id="grandTotal">₹0.00</td>
             </tr>
         </tfoot>
     </table>
 </div>
 
 <script>
-    const items = [
-        { name: "Solar Panels", percent: 50 },
-        { name: "SOLAR INVERTER - ON-GRID", percent: 20 },
-        { name: "GI Structure", percent: 10 },
-        { name: "AC & DC Cabals", percent: 10 },
-        { name: "ELECTRICAL ACCESSORIES Earthing", percent: 2 },
-        { name: "ACDB/DCDB Box", percent: 2 },
-        { name: "Net Meter", percent: 2 },
-        { name: "Installation, Labor & MSEDCL File Handling Charges (Combined)", percent: 4 }
-    ];
+function calculateBill() {
+    const total = parseFloat(document.getElementById("totalAmount").value);
+    if (isNaN(total) || total <= 0) return;
 
-    const tableBody = document.getElementById("tableBody");
+    // 70% Goods, 30% Service (reverse GST calculation)
+    const goodsTotal = total * 0.70;
+    const serviceTotal = total * 0.30;
 
-    function renderTable() {
-        tableBody.innerHTML = "";
-        items.forEach((item, index) => {
-            tableBody.innerHTML += `
-                <tr>
-                    <td>${item.name}</td>
-                    <td class="right">${item.percent}%</td>
-                    <td class="right" id="amount${index}">₹0.00</td>
-                </tr>
-            `;
-        });
-    }
+    const goodsTaxable = goodsTotal / 1.05;
+    const goodsGST = goodsTotal - goodsTaxable;
 
-    function calculateCosts() {
-        const finalAmount = parseFloat(document.getElementById("finalAmount").value);
-        let total = 0;
+    const serviceTaxable = serviceTotal / 1.18;
+    const serviceGST = serviceTotal - serviceTaxable;
 
-        if (isNaN(finalAmount) || finalAmount <= 0) {
-            document.querySelectorAll("[id^='amount']").forEach(a => a.textContent = "₹0.00");
-            document.getElementById("totalCost").textContent = "₹0.00";
-            return;
-        }
+    document.getElementById("goodsTaxable").innerText = format(goodsTaxable);
+    document.getElementById("goodsGST").innerText = format(goodsGST) + " (5%)";
+    document.getElementById("goodsTotal").innerText = format(goodsTotal);
 
-        items.forEach((item, index) => {
-            const amt = (finalAmount * item.percent) / 100;
-            total += amt;
-            document.getElementById(`amount${index}`).textContent = formatCurrency(amt);
-        });
+    document.getElementById("serviceTaxable").innerText = format(serviceTaxable);
+    document.getElementById("serviceGST").innerText = format(serviceGST) + " (18%)";
+    document.getElementById("serviceTotal").innerText = format(serviceTotal);
 
-        document.getElementById("totalCost").textContent = formatCurrency(total);
-    }
+    document.getElementById("grandTotal").innerText = format(total);
+}
 
-    function formatCurrency(num) {
-        return num.toLocaleString("en-IN", {
-            style: "currency",
-            currency: "INR"
-        });
-    }
-
-    renderTable();
+function format(num) {
+    return num.toLocaleString("en-IN", {
+        style: "currency",
+        currency: "INR"
+    });
+}
 </script>
 
 </body>
